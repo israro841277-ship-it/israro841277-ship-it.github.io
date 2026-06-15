@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SpeedTyper - Free Global Typing Test</title>
+    <style>
+        :root {
+            --bg-color: #323437;
+            --main-color: #e2b714;
+            --text-color: #d1d0c5;
+            --sub-color: #646669;
+        }
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: 'Courier New', Courier, monospace;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .container {
+            max-width: 800px;
+            width: 100%;
+            text-align: center;
+        }
+        h1 {
+            color: var(--main-color);
+            margin-bottom: 30px;
+            font-size: 2.5rem;
+        }
+        #stats {
+            display: flex;
+            justify-content: center;
+            gap: 40px;
+            font-size: 1.5rem;
+            color: var(--main-color);
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+        #text-display {
+            font-size: 1.5rem;
+            line-height: 2rem;
+            text-align: left;
+            margin-bottom: 20px;
+            user-select: none;
+            letter-spacing: 1px;
+            word-break: break-word;
+        }
+        .letter {
+            position: relative;
+        }
+        .letter.correct { color: #d1d0c5; }
+        .letter.incorrect { color: #ca4754; background-color: rgba(202, 71, 84, 0.2); }
+        .letter.current { color: var(--main-color); border-left: 2px solid var(--main-color); margin-left: -2px; }
+        #typing-input {
+            position: absolute;
+            opacity: 0;
+            z-index: -1;
+        }
+        #input-trigger {
+            background-color: transparent;
+            border: 2px solid var(--sub-color);
+            color: var(--text-color);
+            padding: 12px 24px;
+            font-size: 1.2rem;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 20px;
+        }
+        #input-trigger:focus {
+            border-color: var(--main-color);
+            outline: none;
+        }
+        #restart-btn {
+            background-color: var(--main-color);
+            color: var(--bg-color);
+            border: none;
+            padding: 10px 20px;
+            font-size: 1rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 20px;
+        }
+        #restart-btn:hover { opacity: 0.9; }
+        .footer {
+            margin-top: 50px;
+            color: var(--sub-color);
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>⚡ SpeedTyper</h1>
+    
+    <div id="stats">
+        <div>Timer: <span id="timer">60</span>s</div>
+        <div>WPM: <span id="wpm">0</span></div>
+        <div>Accuracy: <span id="accuracy">100</span>%</div>
+    </div>
+
+    <div id="text-display"></div>
+    
+    <button id="input-trigger">Click here to start typing...</button>
+    <input type="text" id="typing-input" autocomplete="off" autofocus>
+    
+    <br>
+    <button id="restart-btn" onclick="resetGame()">Restart Test</button>
+
+    <div class="footer">
+        Practice daily to level up your skills! Ads section will be integrated here after AdSense Approval.
+    </div>
+</div>
+
+<script>
+    const paragraphs = [
+        "The quick brown fox jumps over the lazy dog. Success is not final, failure is not fatal: it is the courage to continue that counts. Believe you can and you are halfway there.",
+        "Technology is evolving rapidly every day. Programming is a superpower that allows you to build anything you imagine from scratch. Consistent practice leads to mastery in any skill you choose.",
+        "Consistency is the key to unlocking your full potential. Small daily habits turn into massive achievements over time. Stay focused on your goals and never stop learning new things."
+    ];
+
+    let currentParagraph = "";
+    let timerLeft = 60;
+    let timerInterval = null;
+    let isPlaying = false;
+    let charIndex = 0;
+    let mistakes = 0;
+    let totalTyped = 0;
+
+    const textDisplay = document.getElementById('text-display');
+    const typingInput = document.getElementById('typing-input');
+    const inputTrigger = document.getElementById('input-trigger');
+    const timerText = document.getElementById('timer');
+    const wpmText = document.getElementById('wpm');
+    const accuracyText = document.getElementById('accuracy');
+
+    function loadParagraph() {
+        textDisplay.innerHTML = "";
+        currentParagraph = paragraphs[Math.floor(Math.random() * paragraphs.length)];
+        currentParagraph.split("").forEach(char => {
+            let span = document.createElement('span');
+            span.classList.add('letter');
+            span.innerText = char;
+            textDisplay.appendChild(span);
+        });
+        textDisplay.querySelectorAll('.letter')[0].classList.add('current');
+    }
+
+    function initTyping() {
+        const characters = textDisplay.querySelectorAll('.letter');
+        let typedChar = typingInput.value.split("")[charIndex];
+
+        if (charIndex < characters.length && timerLeft > 0) {
+            if (!isPlaying) {
+                isPlaying = true;
+                timerInterval = setInterval(startTimer, 1000);
+                inputTrigger.innerText = "Keep Typing...";
+            }
+
+            if (typedChar == null) {
+                if (charIndex > 0) {
+                    characters[charIndex].classList.remove('current');
+                    charIndex--;
+                    characters[charIndex].classList.remove('correct', 'incorrect');
+                    characters[charIndex].classList.add('current');
+                }
+            } else {
+                totalTyped++;
+                if (characters[charIndex].innerText === typedChar) {
+                    characters[charIndex].classList.add('correct');
+                } else {
+                    mistakes++;
+                    characters[charIndex].classList.add('incorrect');
+                }
+                characters[charIndex].classList.remove('current');
+                charIndex++;
+                if (charIndex < characters.length) {
+                    characters[charIndex].classList.add('current');
+                }
+            }
+
+            let wpm = Math.round((((charIndex - mistakes) / 5) / (60 - timerLeft)) * 60);
+            wpm = wpm < 0 || !wpm || wpm === Infinity ? 0 : wpm;
+            wpmText.innerText = wpm;
+
+            let acc = Math.round(((totalTyped - mistakes) / totalTyped) * 100);
+            accuracyText.innerText = acc < 0 || !acc ? 100 : acc;
+        } else {
+            clearInterval(timerInterval);
+            inputTrigger.innerText = "Test Completed!";
+        }
+    }
+
+    function startTimer() {
+        if (timerLeft > 0) {
+            timerLeft--;
+            timerText.innerText = timerLeft;
+        } else {
+            clearInterval(timerInterval);
+            typingInput.disabled = true;
+            inputTrigger.innerText = "Time's Up!";
+        }
+    }
+
+    function resetGame() {
+        loadParagraph();
+        clearInterval(timerInterval);
+        timerLeft = 60;
+        charIndex = 0;
+        mistakes = 0;
+        totalTyped = 0;
+        isPlaying = false;
+        typingInput.value = "";
+        typingInput.disabled = false;
+        timerText.innerText = timerLeft;
+        wpmText.innerText = 0;
+        accuracyText.innerText = 100;
+        inputTrigger.innerText = "Click here to start typing...";
+    }
+
+    inputTrigger.addEventListener('click', () => typingInput.focus());
+    typingInput.addEventListener('input', initTyping);
+    
+    loadParagraph();
+</script>
+</body>
+</html>
